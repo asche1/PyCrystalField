@@ -20,6 +20,14 @@ from pcf_lib.MomentOfIntertia import findZaxis
 # 	return Lig, PCM
 
 
+def elementSymbol(name):
+	'''Element symbol at the start of an atom type: 'O' for 'O' and 'O2-', 'Se' for 'Se' and 'Se2-'.'''
+	symbol = name[:1]
+	if name[1:2].islower():
+		symbol += name[1]
+	return symbol
+
+
 def FindPointGroupSymOps(self, ion, Zaxis = None, Yaxis = None, crystalImage = False, 
 						NumIonNeighbors = 3, CoordinationNumber=None, maxDistance = None):
 	# Step 1: identify the ion in the asymmetric unit cell
@@ -288,36 +296,43 @@ def FindPointGroupSymOps(self, ion, Zaxis = None, Yaxis = None, crystalImage = F
 	ligandNames = []
 	ligandPositions = []
 	ligandCharge = []
+	ligandElements = []
 	for nn in nearestNeighbors:
 		ligandNames.append(nn[0])
 		ligandPositions.append([np.dot(nn[2], cartXAXIS), 
 								np.dot(nn[2], cartYAXIS), 
 								np.dot(nn[2], cartZAXIS)])
+		# Compare the element symbol, not single letters: 'S' is also in 'Sn' and 'Sr',
+		# 'C' in 'Ca' and 'Cl', 'N' in 'Na' and 'Nd', 'H' in 'Hf' and 'Ho'.
+		element = elementSymbol(nn[0])
+		ligandElements.append(element)
 		try:
 			ligandCharge.append(int(nn[0][-2:][::-1]))
 			NoCharges = False
 		except ValueError:
 			NoCharges = True
-			if 'O' in nn[0]:
+			if element == 'O':
 				ligandCharge.append(-2)
-			elif 'S' in nn[0]:
+			elif element in ['S', 'Se']:
 				ligandCharge.append(-1)
-			elif 'H' in nn[0]:
+			elif element == 'H':
 				ligandCharge.append(-1)
-			elif 'N' in nn[0]:
+			elif element == 'N':
 				ligandCharge.append(-4)
+			elif element in ['F', 'Cl', 'Br', 'I']:
+				ligandCharge.append(-1)
 			else: 
 				ligandCharge.append(-2)
 	
-	fraccarbon = np.sum(['C' in at[0] for at in nearestNeighbors])/len(nearestNeighbors)
+	fraccarbon = np.sum([el == 'C' for el in ligandElements])/len(nearestNeighbors)
 
-	if np.all(['C' in at[0] for at in nearestNeighbors]):
+	if np.all([el == 'C' for el in ligandElements]):
 		print('Carbon in all:', nearestNeighbors)
 		ligandCharge = np.array(ligandCharge)/3
 	elif fraccarbon > 0.5:
 		print('Carbon in most:', fraccarbon)
 		ligandCharge = np.array(ligandCharge)/3
-	elif np.all(['N' in at[0] for at in nearestNeighbors]):
+	elif np.all([el == 'N' for el in ligandElements]):
 		ligandCharge = np.array(ligandCharge)*2
 	if NoCharges: 
 		centralIon = centralIon.strip('3+').strip('+3') + '3+'

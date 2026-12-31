@@ -11,9 +11,11 @@ class lattice:
 		gamma = gamma*np.pi/180
 		self.a = a*np.array([1,0,0])
 		self.b = b*np.array([np.cos(gamma), np.sin(gamma), 0])
+		# c is fixed by c.a = c*a*cos(beta) and c.b = c*b*cos(alpha), for any cell
+		cy = (np.cos(alpha) - np.cos(beta)*np.cos(gamma))/np.sin(gamma)
 		self.c = c*np.array([np.cos(beta), 
-			np.sin(beta)*np.cos(alpha)*np.sin(gamma), 
-			np.sin(alpha)*np.sin(beta) ])
+			cy,
+			np.sqrt(1 - np.cos(beta)**2 - cy**2) ])
 		#Round numbers (eliminate tiny numbers)
 		self.b=np.around(self.b,decimals=8)
 		self.c=np.around(self.c,decimals=8)

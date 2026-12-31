@@ -905,7 +905,12 @@ class CFLevels:
         
         gg = 2*np.array([[np.real(jx01), np.imag(jx01), jx00],
                          [np.real(jy01), np.imag(jy01), jy00],
-                         [np.real(jz01), np.imag(jz01), np.abs(jz00)]])
+                         [np.real(jz01), np.imag(jz01), np.real(jz00)]])
+        # Make g_zz positive with the sign of the whole third column. The absolute value
+        # of g_zz alone changes g g^T, so the principal g values would depend on which
+        # basis of the degenerate doublet the eigensolver returns.
+        if np.real(jz00) < 0:
+            gg[:,2] *= -1
         return gg*LandeGFactor(self.ion)
 
 
@@ -2045,9 +2050,16 @@ class LS_CFLevels:
         
         # gg = np.array([xmatrix,ymatrix,zmatrix])
 
-        gg = 2*np.array([[np.abs(np.real(jxg01)), np.imag(jxg01), jxg00],
+        gg = 2*np.array([[np.real(jxg01), np.imag(jxg01), jxg00],
                         [np.real(jyg01), np.imag(jyg01), jyg00],
-                        [np.real(jzg01), np.imag(jzg01), np.abs(jzg00)]])
+                        [np.real(jzg01), np.imag(jzg01), np.real(jzg00)]])
+        # Make g_xx and g_zz positive with the signs of whole columns. The absolute value
+        # of single elements changes g g^T, so the principal g values would depend on
+        # which basis of the degenerate doublet the eigensolver returns.
+        if np.real(jxg01) < 0:
+            gg[:,0] *= -1
+        if np.real(jzg00) < 0:
+            gg[:,2] *= -1
         return gg
 
     def gtensorperturb(self, spinorbitcoupling, halffilled=True):
